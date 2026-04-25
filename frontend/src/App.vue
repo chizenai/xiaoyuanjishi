@@ -37,6 +37,38 @@
         </el-menu>
         <div class="user-area">
           <template v-if="isLoggedIn">
+            <el-badge :value="unreadCount" :hidden="unreadCount === 0" class="notification-badge">
+              <el-dropdown @visible-change="onNotificationDropdownChange" trigger="click">
+                <el-icon class="notification-icon" size="20"><Bell /></el-icon>
+                <template #dropdown>
+                  <el-dropdown-menu class="notification-dropdown">
+                    <div class="notification-header">
+                      <span>通知</span>
+                      <el-link type="primary" v-if="unreadCount > 0" @click="handleMarkAllRead">全部已读</el-link>
+                    </div>
+                    <el-dropdown-item divided v-if="notifications.length === 0" disabled>
+                      <el-empty description="暂无通知" :image-size="60" />
+                    </el-dropdown-item>
+                    <div v-else class="notification-list">
+                      <div
+                        v-for="notification in notifications"
+                        :key="notification.id"
+                        class="notification-item"
+                        :class="{ unread: !notification.isRead }"
+                        @click="handleNotificationClick(notification)"
+                      >
+                        <div class="notification-content">
+                          <div class="notification-title">{{ notification.title }}</div>
+                          <div class="notification-desc">{{ notification.content }}</div>
+                          <div class="notification-time">{{ formatTime(notification.createdAt) }}</div>
+                        </div>
+                        <div v-if="!notification.isRead" class="unread-dot"></div>
+                      </div>
+                    </div>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </el-badge>
             <el-button type="primary" @click="goPublishPost">
               <el-icon><Edit /></el-icon>
               发布帖子
@@ -75,9 +107,10 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { getCurrentUser, getUnreadCount, getUnreadNotifications, markNotificationAsRead, markAllNotificationsAsRead } from '@/api'
 
 const router = useRouter()
 const route = useRoute()
@@ -92,14 +125,114 @@ const activeMenu = computed(() => {
 })
 
 const isLoggedIn = computed(() => !!localStorage.getItem('token'))
-const userInfo = computed(() => {
-  const user = localStorage.getItem('userInfo')
-  return user ? JSON.parse(user) : null
-})
+const userInfo = ref(null)
+const notifications = ref([])
+const unreadCount = ref(0)
+let notificationInterval = null
 
 const isAdmin = computed(() => {
   return userInfo.value?.role === 'ADMIN'
 })
+
+const loadUserInfo = async () => {
+  if (!isLoggedIn.value) {
+    userInfo.value = null
+    return
+  }
+  
+  try {
+    const res = await getCurrentUser()
+    if (res.data) {
+      userInfo.value = res.data
+      localStorage.setItem('userInfo', JSON.stringify(res.data))
+    }
+  } catch (error) {
+    const stored = localStorage.getItem('userInfo')
+    if (stored) {
+      userInfo.value = JSON.parse(stored)
+    }
+  }
+}
+
+const loadUnreadCount = async () => {
+  if (!isLoggedIn.value) {
+    unreadCount.value = 0
+    return
+  }
+  
+  try {
+    const res = await getUnreadCount()
+    unreadCount.value = res.data?.count || 0
+  } catch (error) {
+    console.error('加载未读通知数量失败:', error)
+  }
+}
+
+const loadNotifications = async () => {
+  if (!isLoggedIn.value) {
+    notifications.value = []
+    return
+  }
+  
+  try {
+    const res = await getUnreadNotifications()
+    notifications.value = res.data || []
+  } catch (error) {
+    console.error('加载通知失败:', error)
+  }
+}
+
+const onNotificationDropdownChange = async (visible) => {
+  if (visible) {
+    await loadNotifications()
+  }
+}
+
+const handleNotificationClick = async (notification) => {
+  if (!notification.isRead) {
+    try {
+      await markNotificationAsRead(notification.id)
+      notification.isRead = true
+      unreadCount.value = Math.max(0, unreadCount.value - 1)
+    } catch (error) {
+      console.error('标记已读失败:', error)
+    }
+  }
+  
+  if (notification.relatedId) {
+    if (notification.type === 'LOSTFOUND_NEW' || notification.type === 'LOSTFOUND_FOUND') {
+      router.push('/admin')
+    }
+  }
+}
+
+const handleMarkAllRead = async () => {
+  try {
+    await markAllNotificationsAsRead()
+    unreadCount.value = 0
+    notifications.value.forEach(n => n.isRead = true)
+    ElMessage.success('已全部标记为已读')
+  } catch (error) {
+    console.error('全部标记已读失败:', error)
+  }
+}
+
+const formatTime = (date) => {
+  if (!date) return ''
+  const d = new Date(date)
+  const now = new Date()
+  const diff = now - d
+  
+  if (diff < 60000) {
+    return '刚刚'
+  } else if (diff < 3600000) {
+    return Math.floor(diff / 60000) + '分钟前'
+  } else if (diff < 86400000) {
+    return Math.floor(diff / 3600000) + '小时前'
+  } else {
+    return d.toLocaleDateString('zh-CN')
+  }
+}
 
 const goHome = () => router.push('/')
 const goLostFound = () => router.push('/lostfound')
@@ -129,12 +262,37 @@ const handleCommand = (command) => {
       }).then(() => {
         localStorage.removeItem('token')
         localStorage.removeItem('userInfo')
+        userInfo.value = null
+        unreadCount.value = 0
+        notifications.value = []
         ElMessage.success('已退出登录')
         window.location.href = '/'
       }).catch(() => {})
       break
   }
 }
+
+onMounted(() => {
+  const stored = localStorage.getItem('userInfo')
+  if (stored) {
+    userInfo.value = JSON.parse(stored)
+  }
+  
+  loadUserInfo()
+  
+  if (isLoggedIn.value) {
+    loadUnreadCount()
+    notificationInterval = setInterval(() => {
+      loadUnreadCount()
+    }, 30000)
+  }
+})
+
+onUnmounted(() => {
+  if (notificationInterval) {
+    clearInterval(notificationInterval)
+  }
+})
 </script>
 
 <style>
@@ -189,6 +347,98 @@ html, body, #app {
   display: flex;
   align-items: center;
   gap: 16px;
+}
+
+.notification-badge {
+  cursor: pointer;
+}
+
+.notification-icon {
+  color: #606266;
+  transition: color 0.2s;
+}
+
+.notification-icon:hover {
+  color: #409EFF;
+}
+
+.notification-dropdown {
+  width: 360px;
+  padding: 0;
+}
+
+.notification-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  font-weight: 600;
+  border-bottom: 1px solid #ebeef5;
+}
+
+.notification-list {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.notification-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #f5f7fa;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.notification-item:hover {
+  background-color: #f5f7fa;
+}
+
+.notification-item.unread {
+  background-color: #ecf5ff;
+}
+
+.notification-item.unread:hover {
+  background-color: #d9ecff;
+}
+
+.notification-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.notification-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notification-desc {
+  font-size: 13px;
+  color: #606266;
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notification-time {
+  font-size: 12px;
+  color: #909399;
+}
+
+.unread-dot {
+  width: 8px;
+  height: 8px;
+  background-color: #f56c6c;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 6px;
 }
 
 .user-info {
