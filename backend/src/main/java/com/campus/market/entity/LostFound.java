@@ -31,6 +31,15 @@ public class LostFound {
     @Column(nullable = false)
     private String status = "active";
 
+    @Column(nullable = false)
+    private String verifyStatus = "PENDING";
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "verified_by")
+    private User verifiedBy;
+
+    private LocalDateTime verifiedAt;
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
@@ -43,6 +52,9 @@ public class LostFound {
     protected void onCreate() {
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
+        if (verifyStatus == null) {
+            verifyStatus = "PENDING";
+        }
     }
 
     @PreUpdate

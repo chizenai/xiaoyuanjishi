@@ -21,6 +21,9 @@ public class CommentService {
     @Autowired
     private PostRepository postRepository;
 
+    @Autowired
+    private PointsService pointsService;
+
     public List<Comment> getCommentsByPostId(Long postId) {
         return commentRepository.findByPostIdOrderByCreatedAtDesc(postId);
     }
@@ -39,7 +42,11 @@ public class CommentService {
         comment.setUser(user);
         comment.setPost(post);
 
-        return commentRepository.save(comment);
+        Comment savedComment = commentRepository.save(comment);
+        
+        pointsService.addPointsForCreateComment(user, savedComment.getId());
+        
+        return savedComment;
     }
 
     @Transactional

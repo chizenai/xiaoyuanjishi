@@ -13,13 +13,17 @@ public class JwtResponse {
     private String nickname;
     private String email;
     private String avatar;
+    private String role;
+    private Integer points;
 
-    public JwtResponse(String token, Long id, String username, String nickname, String email, String avatar) {
+    public JwtResponse(String token, Long id, String username, String nickname, String email, String avatar, String role, Integer points) {
         this.token = token;
         this.id = id;
         this.username = username;
         this.nickname = nickname;
         this.email = email;
         this.avatar = avatar;
+        this.role = role;
+        this.points = points;
     }
 }

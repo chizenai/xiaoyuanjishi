@@ -31,6 +31,13 @@ public class Post {
     @Column(nullable = false)
     private String status = "active";
 
+    @Column(nullable = false)
+    private Boolean isPinned = false;
+
+    private LocalDateTime pinnedUntil;
+
+    private Integer pinPriority = 0;
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
@@ -47,6 +54,12 @@ public class Post {
     protected void onCreate() {
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
+        if (isPinned == null) {
+            isPinned = false;
+        }
+        if (pinPriority == null) {
+            pinPriority = 0;
+        }
     }
 
     @PreUpdate
