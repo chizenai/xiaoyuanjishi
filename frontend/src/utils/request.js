@@ -34,6 +34,10 @@ request.interceptors.response.use(
   (error) => {
     console.error('Response error:', error)
     
+    if (error.config?.silentError) {
+      return Promise.reject(error)
+    }
+    
     if (error.response) {
       switch (error.response.status) {
         case 401:
@@ -57,7 +61,7 @@ request.interceptors.response.use(
     } else if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
       ElMessage.error('请求超时，请检查后端服务是否启动')
     } else if (error.message.includes('Network Error')) {
-      ElMessage.error('网络连接失败，请检查：\n1. 后端服务是否在8081端口启动\n2. 前端代理是否正常工作')
+      ElMessage.error('网络连接失败，请检查后端服务是否启动')
     } else {
       ElMessage.error('请求失败: ' + (error.message || '未知错误'))
     }

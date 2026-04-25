@@ -57,4 +57,21 @@ public class AdminLostFoundController {
             return ApiResponse.error(e.getMessage());
         }
     }
+
+    @PutMapping("/{id}/confirm-found")
+    public ApiResponse<LostFound> confirmFound(
+            @PathVariable Long id,
+            @RequestBody Map<String, Boolean> request) {
+        try {
+            User admin = getCurrentAdmin();
+            Boolean confirmed = request.get("confirmed");
+            if (confirmed == null) {
+                return ApiResponse.error("请指定确认结果");
+            }
+            LostFound lostFound = lostFoundService.confirmFound(id, confirmed, admin);
+            return ApiResponse.success(confirmed ? "已确认找到" : "已驳回找到申请", lostFound);
+        } catch (RuntimeException e) {
+            return ApiResponse.error(e.getMessage());
+        }
+    }
 }

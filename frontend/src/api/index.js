@@ -27,7 +27,8 @@ export function getPosts(params) {
   return request({
     url: '/posts',
     method: 'get',
-    params
+    params,
+    silentError: true
   })
 }
 
@@ -87,7 +88,8 @@ export function getLostFound(params) {
   return request({
     url: '/lostfound',
     method: 'get',
-    params
+    params,
+    silentError: true
   })
 }
 
