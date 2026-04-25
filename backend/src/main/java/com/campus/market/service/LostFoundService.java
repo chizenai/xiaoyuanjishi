@@ -2,8 +2,10 @@ package com.campus.market.service;
 
 import com.campus.market.dto.CreateLostFoundRequest;
 import com.campus.market.entity.LostFound;
+import com.campus.market.entity.Notification;
 import com.campus.market.entity.User;
 import com.campus.market.repository.LostFoundRepository;
+import com.campus.market.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +22,12 @@ public class LostFoundService {
 
     @Autowired
     private PointsService pointsService;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private NotificationService notificationService;
 
     public List<LostFound> getAllLostFound() {
         return lostFoundRepository.findByStatusAndVerifyStatusOrderByCreatedAtDesc("active", "APPROVED");
@@ -62,7 +70,11 @@ public class LostFoundService {
         lostFound.setVerifyStatus("PENDING");
         lostFound.setUser(user);
 
-        return lostFoundRepository.save(lostFound);
+        LostFound saved = lostFoundRepository.save(lostFound);
+
+        sendNotificationToAdmins(saved, user, "LOSTFOUND_NEW");
+
+        return saved;
     }
 
     @Transactional
@@ -115,7 +127,11 @@ public class LostFoundService {
         }
 
         lostFound.setStatus("pending_found");
-        return lostFoundRepository.save(lostFound);
+        LostFound saved = lostFoundRepository.save(lostFound);
+
+        sendNotificationToAdmins(saved, user, "LOSTFOUND_FOUND");
+
+        return saved;
     }
 
     @Transactional
@@ -156,5 +172,36 @@ public class LostFoundService {
         }
 
         return saved;
+    }
+
+    private void sendNotificationToAdmins(LostFound lostFound, User user, String type) {
+        List<User> admins = userRepository.findByRoleOrderByCreatedAtDesc("ADMIN");
+        if (admins == null || admins.isEmpty()) {
+            return;
+        }
+
+        String title;
+        String content;
+
+        if ("LOSTFOUND_NEW".equals(type)) {
+            String typeText = "LOST".equals(lostFound.getType()) ? "寻物启事" : "失物招领";
+            title = "新" + typeText + "待审核";
+            content = "用户 [" + user.getNickname() + "] 发布了新的" + typeText + "：" + lostFound.getTitle() + "，请及时审核。";
+        } else if ("LOSTFOUND_FOUND".equals(type)) {
+            title = "物品找到待确认";
+            content = "用户 [" + user.getNickname() + "] 标记物品已找到：" + lostFound.getTitle() + "，请及时确认。";
+        } else {
+            return;
+        }
+
+        for (User admin : admins) {
+            notificationService.createNotification(
+                admin,
+                title,
+                content,
+                type,
+                lostFound.getId()
+            );
+        }
     }
 }

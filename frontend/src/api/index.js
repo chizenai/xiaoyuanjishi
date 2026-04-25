@@ -285,3 +285,40 @@ export function getAdminExchangeOrders() {
     method: 'get'
   })
 }
+
+export function getNotifications() {
+  return request({
+    url: '/notifications',
+    method: 'get'
+  })
+}
+
+export function getUnreadNotifications() {
+  return request({
+    url: '/notifications/unread',
+    method: 'get',
+    silentError: true
+  })
+}
+
+export function getUnreadCount() {
+  return request({
+    url: '/notifications/count',
+    method: 'get',
+    silentError: true
+  })
+}
+
+export function markNotificationAsRead(id) {
+  return request({
+    url: `/notifications/${id}/read`,
+    method: 'put'
+  })
+}
+
+export function markAllNotificationsAsRead() {
+  return request({
+    url: '/notifications/read-all',
+    method: 'put'
+  })
+}
