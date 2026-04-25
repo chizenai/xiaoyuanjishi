@@ -2,6 +2,7 @@ package com.campus.market.entity;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Data
@@ -27,6 +28,14 @@ public class User {
 
     private String avatar;
 
+    @Column(nullable = false)
+    private String role = "USER";
+
+    @Column(nullable = false)
+    private Integer points = 0;
+
+    private LocalDate lastCheckIn;
+
     private LocalDateTime createdAt;
 
     private LocalDateTime updatedAt;
@@ -35,6 +44,12 @@ public class User {
     protected void onCreate() {
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
+        if (role == null) {
+            role = "USER";
+        }
+        if (points == null) {
+            points = 0;
+        }
     }
 
     @PreUpdate

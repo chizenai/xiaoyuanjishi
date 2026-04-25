@@ -17,12 +17,15 @@ public class PostService {
     @Autowired
     private PostRepository postRepository;
 
+    @Autowired
+    private PointsService pointsService;
+
     public List<Post> getAllPosts() {
-        return postRepository.findByStatusOrderByCreatedAtDesc("active");
+        return postRepository.findAllActiveWithPinned();
     }
 
     public List<Post> getPostsByCategory(String category) {
-        return postRepository.findByCategoryAndStatusOrderByCreatedAtDesc(category, "active");
+        return postRepository.findByCategoryActiveWithPinned(category);
     }
 
     public List<Post> searchPosts(String keyword) {
@@ -47,7 +50,11 @@ public class PostService {
         post.setPrice(request.getPrice());
         post.setStatus("active");
         post.setUser(user);
-        return postRepository.save(post);
+        Post savedPost = postRepository.save(post);
+        
+        pointsService.addPointsForCreatePost(user, savedPost.getId());
+        
+        return savedPost;
     }
 
     @Transactional

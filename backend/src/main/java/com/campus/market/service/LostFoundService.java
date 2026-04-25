@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -16,6 +17,9 @@ public class LostFoundService {
 
     @Autowired
     private LostFoundRepository lostFoundRepository;
+
+    @Autowired
+    private PointsService pointsService;
 
     public List<LostFound> getAllLostFound() {
         return lostFoundRepository.findByStatusOrderByCreatedAtDesc("active");
@@ -37,6 +41,14 @@ public class LostFoundService {
         return lostFoundRepository.findByUserIdOrderByCreatedAtDesc(userId);
     }
 
+    public List<LostFound> getAllForAdmin() {
+        return lostFoundRepository.findAllByOrderByCreatedAtDesc();
+    }
+
+    public List<LostFound> getByVerifyStatus(String verifyStatus) {
+        return lostFoundRepository.findByVerifyStatusOrderByCreatedAtDesc(verifyStatus);
+    }
+
     @Transactional
     public LostFound createLostFound(CreateLostFoundRequest request, User user) {
         LostFound lostFound = new LostFound();
@@ -47,6 +59,7 @@ public class LostFoundService {
         lostFound.setContact(request.getContact());
         lostFound.setLocation(request.getLocation());
         lostFound.setStatus("active");
+        lostFound.setVerifyStatus("PENDING");
         lostFound.setUser(user);
 
         return lostFoundRepository.save(lostFound);
@@ -95,5 +108,27 @@ public class LostFoundService {
 
         lostFound.setStatus("found");
         return lostFoundRepository.save(lostFound);
+    }
+
+    @Transactional
+    public LostFound verifyLostFound(Long id, boolean approved, User admin) {
+        LostFound lostFound = lostFoundRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("记录不存在"));
+
+        if (!"PENDING".equals(lostFound.getVerifyStatus())) {
+            throw new RuntimeException("该记录已审核过");
+        }
+
+        lostFound.setVerifyStatus(approved ? "APPROVED" : "REJECTED");
+        lostFound.setVerifiedBy(admin);
+        lostFound.setVerifiedAt(LocalDateTime.now());
+
+        LostFound saved = lostFoundRepository.save(lostFound);
+
+        if (approved) {
+            pointsService.addPointsForLostFoundApproved(lostFound.getUser(), id);
+        }
+
+        return saved;
     }
 }

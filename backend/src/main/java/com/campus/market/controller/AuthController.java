@@ -42,7 +42,9 @@ public class AuthController {
                     user.getUsername(),
                     user.getNickname(),
                     user.getEmail(),
-                    user.getAvatar()
+                    user.getAvatar(),
+                    user.getRole(),
+                    user.getPoints()
             );
 
             return ApiResponse.success("登录成功", response);

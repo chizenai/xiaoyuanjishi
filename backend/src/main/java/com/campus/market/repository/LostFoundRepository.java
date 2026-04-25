@@ -12,6 +12,8 @@ public interface LostFoundRepository extends JpaRepository<LostFound, Long> {
     List<LostFound> findByStatusOrderByCreatedAtDesc(String status);
     List<LostFound> findByTypeAndStatusOrderByCreatedAtDesc(String type, String status);
     List<LostFound> findByUserIdOrderByCreatedAtDesc(Long userId);
+    List<LostFound> findByVerifyStatusOrderByCreatedAtDesc(String verifyStatus);
+    List<LostFound> findAllByOrderByCreatedAtDesc();
     
     @Query("SELECT l FROM LostFound l WHERE l.status = :status AND (LOWER(l.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(l.description) LIKE LOWER(CONCAT('%', :keyword, '%'))) ORDER BY l.createdAt DESC")
     List<LostFound> searchLostFound(String keyword, String status);
