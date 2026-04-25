@@ -7,6 +7,9 @@ import com.campus.market.entity.User;
 import com.campus.market.repository.ExchangeOrderRepository;
 import com.campus.market.repository.PostRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,12 +35,27 @@ public class ExchangeOrderService {
         return exchangeOrderRepository.findByUserOrderByCreatedAtDesc(user);
     }
 
+    public Page<ExchangeOrder> getOrdersByUser(User user, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return exchangeOrderRepository.findByUserOrderByCreatedAtDesc(user, pageable);
+    }
+
     public List<ExchangeOrder> getAllOrders() {
         return exchangeOrderRepository.findAllByOrderByCreatedAtDesc();
     }
 
+    public Page<ExchangeOrder> getAllOrders(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return exchangeOrderRepository.findAllByOrderByCreatedAtDesc(pageable);
+    }
+
     public List<ExchangeOrder> getOrdersByStatus(String status) {
         return exchangeOrderRepository.findByStatusOrderByCreatedAtDesc(status);
+    }
+
+    public Page<ExchangeOrder> getOrdersByStatus(String status, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return exchangeOrderRepository.findByStatusOrderByCreatedAtDesc(status, pageable);
     }
 
     public ExchangeOrder getById(Long id) {

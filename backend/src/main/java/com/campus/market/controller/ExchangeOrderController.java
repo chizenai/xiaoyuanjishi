@@ -1,6 +1,7 @@
 package com.campus.market.controller;
 
 import com.campus.market.dto.ApiResponse;
+import com.campus.market.dto.PageResponse;
 import com.campus.market.entity.ExchangeOrder;
 import com.campus.market.entity.Prize;
 import com.campus.market.entity.User;
@@ -8,6 +9,7 @@ import com.campus.market.service.AuthService;
 import com.campus.market.service.ExchangeOrderService;
 import com.campus.market.service.PrizeService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
@@ -39,11 +41,13 @@ public class ExchangeOrderController {
     }
 
     @GetMapping
-    public ApiResponse<List<ExchangeOrder>> getMyOrders() {
+    public ApiResponse<PageResponse<ExchangeOrder>> getMyOrders(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
         try {
             User user = getCurrentUser();
-            List<ExchangeOrder> orders = exchangeOrderService.getOrdersByUser(user);
-            return ApiResponse.success(orders);
+            Page<ExchangeOrder> ordersPage = exchangeOrderService.getOrdersByUser(user, page, size);
+            return ApiResponse.success(PageResponse.fromPage(ordersPage));
         } catch (RuntimeException e) {
             return ApiResponse.error(e.getMessage());
         }
