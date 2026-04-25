@@ -2,12 +2,14 @@ package com.campus.market.controller;
 
 import com.campus.market.dto.ApiResponse;
 import com.campus.market.dto.CreateLostFoundRequest;
+import com.campus.market.dto.PageResponse;
 import com.campus.market.entity.LostFound;
 import com.campus.market.entity.User;
 import com.campus.market.service.AuthService;
 import com.campus.market.service.LostFoundService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
@@ -26,26 +28,28 @@ public class LostFoundController {
     private AuthService authService;
 
     @GetMapping
-    public ApiResponse<List<LostFound>> getAllLostFound(
+    public ApiResponse<PageResponse<LostFound>> getAllLostFound(
             @RequestParam(required = false) String type,
-            @RequestParam(required = false) String keyword) {
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
         
-        List<LostFound> items;
+        Page<LostFound> itemsPage;
         if (keyword != null && !keyword.isEmpty()) {
-            items = lostFoundService.searchLostFound(keyword);
+            itemsPage = lostFoundService.searchLostFound(keyword, page, size);
         } else if (type != null && !type.isEmpty()) {
-            items = lostFoundService.getLostFoundByType(type);
+            itemsPage = lostFoundService.getLostFoundByType(type, page, size);
         } else {
-            items = lostFoundService.getAllLostFound();
+            itemsPage = lostFoundService.getAllLostFound(page, size);
         }
         
-        items.forEach(item -> {
+        itemsPage.getContent().forEach(item -> {
             if (item.getUser() != null) {
                 item.getUser().setPassword(null);
             }
         });
         
-        return ApiResponse.success(items);
+        return ApiResponse.success(PageResponse.fromPage(itemsPage));
     }
 
     @GetMapping("/{id}")
@@ -64,14 +68,17 @@ public class LostFoundController {
     }
 
     @GetMapping("/user/{userId}")
-    public ApiResponse<List<LostFound>> getLostFoundByUserId(@PathVariable Long userId) {
-        List<LostFound> items = lostFoundService.getLostFoundByUserId(userId);
-        items.forEach(item -> {
+    public ApiResponse<PageResponse<LostFound>> getLostFoundByUserId(
+            @PathVariable Long userId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        Page<LostFound> itemsPage = lostFoundService.getLostFoundByUserId(userId, page, size);
+        itemsPage.getContent().forEach(item -> {
             if (item.getUser() != null) {
                 item.getUser().setPassword(null);
             }
         });
-        return ApiResponse.success(items);
+        return ApiResponse.success(PageResponse.fromPage(itemsPage));
     }
 
     @PostMapping

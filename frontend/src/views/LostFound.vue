@@ -12,7 +12,7 @@
           <el-button @click="handleSearch">搜索</el-button>
         </template>
       </el-input>
-      <el-radio-group v-model="type" @change="loadItems">
+      <el-radio-group v-model="type" @change="handleTypeChange">
         <el-radio-button label="">全部</el-radio-button>
         <el-radio-button label="lost">寻物启事</el-radio-button>
         <el-radio-button label="found">招领启事</el-radio-button>
@@ -61,9 +61,10 @@
               </span>
             </div>
             <div class="item-footer">
-              <div class="author">
+              <div class="author" @click.stop="goUserProfile(item.user?.id)">
                 <el-avatar :size="20">
-                  {{ item.user?.nickname?.charAt(0) || 'U' }}
+                  <img v-if="item.user?.avatar" :src="item.user.avatar" />
+                  <span v-else>{{ item.user?.nickname?.charAt(0) || 'U' }}</span>
                 </el-avatar>
                 <span>{{ item.user?.nickname }}</span>
               </div>
@@ -71,6 +72,18 @@
             </div>
           </div>
         </el-card>
+      </div>
+
+      <div v-if="total > 0" class="pagination-container">
+        <el-pagination
+          v-model:current-page="currentPage"
+          v-model:page-size="pageSize"
+          :page-sizes="[10, 20, 50]"
+          :total="total"
+          layout="total, sizes, prev, pager, next, jumper"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+        />
       </div>
     </div>
   </div>
@@ -86,24 +99,53 @@ const loading = ref(false)
 const items = ref([])
 const searchKeyword = ref('')
 const type = ref('')
+const currentPage = ref(1)
+const pageSize = ref(10)
+const total = ref(0)
 
 const loadItems = async () => {
   loading.value = true
   try {
-    const params = {}
+    const params = {
+      page: currentPage.value - 1,
+      size: pageSize.value
+    }
     if (type.value) params.type = type.value
     if (searchKeyword.value) params.keyword = searchKeyword.value
     
     const res = await getLostFound(params)
-    items.value = res.data || []
+    if (res.data) {
+      items.value = res.data.content || []
+      total.value = res.data.totalElements || 0
+    } else {
+      items.value = []
+      total.value = 0
+    }
   } catch (error) {
     console.error(error)
+    items.value = []
+    total.value = 0
   } finally {
     loading.value = false
   }
 }
 
 const handleSearch = () => {
+  currentPage.value = 1
+  loadItems()
+}
+
+const handleTypeChange = () => {
+  currentPage.value = 1
+  loadItems()
+}
+
+const handleSizeChange = () => {
+  currentPage.value = 1
+  loadItems()
+}
+
+const handleCurrentChange = () => {
   loadItems()
 }
 
@@ -126,6 +168,12 @@ const formatTime = (time) => {
 
 const goDetail = (id) => {
   router.push(`/lostfound/${id}`)
+}
+
+const goUserProfile = (userId) => {
+  if (userId) {
+    router.push(`/user/${userId}`)
+  }
 }
 
 const goPublish = () => {
@@ -285,10 +333,22 @@ onMounted(() => {
   gap: 6px;
   font-size: 13px;
   color: #606266;
+  cursor: pointer;
+}
+
+.author:hover {
+  color: #409eff;
 }
 
 .time {
   font-size: 12px;
   color: #c0c4cc;
+}
+
+.pagination-container {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+  padding: 16px 0;
 }
 </style>

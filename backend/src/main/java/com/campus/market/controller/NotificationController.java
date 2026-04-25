@@ -1,11 +1,13 @@
 package com.campus.market.controller;
 
 import com.campus.market.dto.ApiResponse;
+import com.campus.market.dto.PageResponse;
 import com.campus.market.entity.Notification;
 import com.campus.market.entity.User;
 import com.campus.market.service.AuthService;
 import com.campus.market.service.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
@@ -34,22 +36,26 @@ public class NotificationController {
     }
 
     @GetMapping
-    public ApiResponse<List<Notification>> getMyNotifications() {
+    public ApiResponse<PageResponse<Notification>> getMyNotifications(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
         try {
             User user = getCurrentUser();
-            List<Notification> notifications = notificationService.getUserNotifications(user);
-            return ApiResponse.success(notifications);
+            Page<Notification> notificationsPage = notificationService.getUserNotifications(user, page, size);
+            return ApiResponse.success(PageResponse.fromPage(notificationsPage));
         } catch (RuntimeException e) {
             return ApiResponse.error(e.getMessage());
         }
     }
 
     @GetMapping("/unread")
-    public ApiResponse<List<Notification>> getUnreadNotifications() {
+    public ApiResponse<PageResponse<Notification>> getUnreadNotifications(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
         try {
             User user = getCurrentUser();
-            List<Notification> notifications = notificationService.getUnreadNotifications(user);
-            return ApiResponse.success(notifications);
+            Page<Notification> notificationsPage = notificationService.getUnreadNotifications(user, page, size);
+            return ApiResponse.success(PageResponse.fromPage(notificationsPage));
         } catch (RuntimeException e) {
             return ApiResponse.error(e.getMessage());
         }

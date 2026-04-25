@@ -5,6 +5,9 @@ import com.campus.market.entity.Post;
 import com.campus.market.entity.User;
 import com.campus.market.repository.PostRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,12 +27,27 @@ public class PostService {
         return postRepository.findAllActiveWithPinned();
     }
 
+    public Page<Post> getAllPosts(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return postRepository.findAllActiveWithPinned(pageable);
+    }
+
     public List<Post> getPostsByCategory(String category) {
         return postRepository.findByCategoryActiveWithPinned(category);
     }
 
+    public Page<Post> getPostsByCategory(String category, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return postRepository.findByCategoryActiveWithPinned(category, pageable);
+    }
+
     public List<Post> searchPosts(String keyword) {
         return postRepository.searchPosts(keyword, "active");
+    }
+
+    public Page<Post> searchPosts(String keyword, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return postRepository.searchPosts(keyword, "active", pageable);
     }
 
     public Optional<Post> getPostById(Long id) {
@@ -38,6 +56,11 @@ public class PostService {
 
     public List<Post> getPostsByUserId(Long userId) {
         return postRepository.findByUserIdOrderByCreatedAtDesc(userId);
+    }
+
+    public Page<Post> getPostsByUserId(Long userId, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return postRepository.findByUserIdOrderByCreatedAtDesc(userId, pageable);
     }
 
     @Transactional

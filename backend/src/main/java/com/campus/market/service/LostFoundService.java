@@ -7,6 +7,9 @@ import com.campus.market.entity.User;
 import com.campus.market.repository.LostFoundRepository;
 import com.campus.market.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,12 +36,27 @@ public class LostFoundService {
         return lostFoundRepository.findByStatusAndVerifyStatusOrderByCreatedAtDesc("active", "APPROVED");
     }
 
+    public Page<LostFound> getAllLostFound(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return lostFoundRepository.findByStatusAndVerifyStatusOrderByCreatedAtDesc("active", "APPROVED", pageable);
+    }
+
     public List<LostFound> getLostFoundByType(String type) {
         return lostFoundRepository.findByTypeAndStatusAndVerifyStatusOrderByCreatedAtDesc(type, "active", "APPROVED");
     }
 
+    public Page<LostFound> getLostFoundByType(String type, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return lostFoundRepository.findByTypeAndStatusAndVerifyStatusOrderByCreatedAtDesc(type, "active", "APPROVED", pageable);
+    }
+
     public List<LostFound> searchLostFound(String keyword) {
         return lostFoundRepository.searchLostFoundWithVerifyStatus(keyword, "active", "APPROVED");
+    }
+
+    public Page<LostFound> searchLostFound(String keyword, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return lostFoundRepository.searchLostFoundWithVerifyStatus(keyword, "active", "APPROVED", pageable);
     }
 
     public Optional<LostFound> getLostFoundById(Long id) {
@@ -49,12 +67,27 @@ public class LostFoundService {
         return lostFoundRepository.findByUserIdOrderByCreatedAtDesc(userId);
     }
 
+    public Page<LostFound> getLostFoundByUserId(Long userId, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return lostFoundRepository.findByUserIdOrderByCreatedAtDesc(userId, pageable);
+    }
+
     public List<LostFound> getAllForAdmin() {
         return lostFoundRepository.findAllByOrderByCreatedAtDesc();
     }
 
+    public Page<LostFound> getAllForAdmin(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return lostFoundRepository.findAllByOrderByCreatedAtDesc(pageable);
+    }
+
     public List<LostFound> getByVerifyStatus(String verifyStatus) {
         return lostFoundRepository.findByVerifyStatusOrderByCreatedAtDesc(verifyStatus);
+    }
+
+    public Page<LostFound> getByVerifyStatus(String verifyStatus, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return lostFoundRepository.findByVerifyStatusOrderByCreatedAtDesc(verifyStatus, pageable);
     }
 
     @Transactional

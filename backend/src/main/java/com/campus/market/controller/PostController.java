@@ -2,12 +2,14 @@ package com.campus.market.controller;
 
 import com.campus.market.dto.ApiResponse;
 import com.campus.market.dto.CreatePostRequest;
+import com.campus.market.dto.PageResponse;
 import com.campus.market.entity.Post;
 import com.campus.market.entity.User;
 import com.campus.market.service.AuthService;
 import com.campus.market.service.PostService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
@@ -26,20 +28,22 @@ public class PostController {
     private AuthService authService;
 
     @GetMapping
-    public ApiResponse<List<Post>> getAllPosts(
+    public ApiResponse<PageResponse<Post>> getAllPosts(
             @RequestParam(required = false) String category,
-            @RequestParam(required = false) String keyword) {
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
         
-        List<Post> posts;
+        Page<Post> postsPage;
         if (keyword != null && !keyword.isEmpty()) {
-            posts = postService.searchPosts(keyword);
+            postsPage = postService.searchPosts(keyword, page, size);
         } else if (category != null && !category.isEmpty()) {
-            posts = postService.getPostsByCategory(category);
+            postsPage = postService.getPostsByCategory(category, page, size);
         } else {
-            posts = postService.getAllPosts();
+            postsPage = postService.getAllPosts(page, size);
         }
         
-        posts.forEach(post -> {
+        postsPage.getContent().forEach(post -> {
             if (post.getUser() != null) {
                 post.getUser().setPassword(null);
             }
@@ -52,7 +56,7 @@ public class PostController {
             }
         });
         
-        return ApiResponse.success(posts);
+        return ApiResponse.success(PageResponse.fromPage(postsPage));
     }
 
     @GetMapping("/{id}")
@@ -78,14 +82,17 @@ public class PostController {
     }
 
     @GetMapping("/user/{userId}")
-    public ApiResponse<List<Post>> getPostsByUserId(@PathVariable Long userId) {
-        List<Post> posts = postService.getPostsByUserId(userId);
-        posts.forEach(post -> {
+    public ApiResponse<PageResponse<Post>> getPostsByUserId(
+            @PathVariable Long userId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        Page<Post> postsPage = postService.getPostsByUserId(userId, page, size);
+        postsPage.getContent().forEach(post -> {
             if (post.getUser() != null) {
                 post.getUser().setPassword(null);
             }
         });
-        return ApiResponse.success(posts);
+        return ApiResponse.success(PageResponse.fromPage(postsPage));
     }
 
     @PostMapping

@@ -4,6 +4,9 @@ import com.campus.market.entity.Notification;
 import com.campus.market.entity.User;
 import com.campus.market.repository.NotificationRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,8 +23,18 @@ public class NotificationService {
         return notificationRepository.findByUserOrderByCreatedAtDesc(user);
     }
 
+    public Page<Notification> getUserNotifications(User user, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return notificationRepository.findByUserOrderByCreatedAtDesc(user, pageable);
+    }
+
     public List<Notification> getUnreadNotifications(User user) {
         return notificationRepository.findByUserAndIsReadFalseOrderByCreatedAtDesc(user);
+    }
+
+    public Page<Notification> getUnreadNotifications(User user, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return notificationRepository.findByUserAndIsReadFalseOrderByCreatedAtDesc(user, pageable);
     }
 
     public long getUnreadCount(User user) {

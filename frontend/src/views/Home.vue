@@ -12,7 +12,7 @@
           <el-button @click="handleSearch">搜索</el-button>
         </template>
       </el-input>
-      <el-radio-group v-model="category" @change="loadPosts">
+      <el-radio-group v-model="category" @change="handleCategoryChange">
         <el-radio-button label="">全部</el-radio-button>
         <el-radio-button label="二手交易">二手交易</el-radio-button>
         <el-radio-button label="求购">求购</el-radio-button>
@@ -55,9 +55,10 @@
                   ¥{{ post.price }}
                 </span>
               </div>
-              <div class="post-author">
+              <div class="post-author" @click.stop="goUserProfile(post.user?.id)">
                 <el-avatar :size="24">
-                  {{ post.user?.nickname?.charAt(0) || 'U' }}
+                  <img v-if="post.user?.avatar" :src="post.user.avatar" />
+                  <span v-else>{{ post.user?.nickname?.charAt(0) || 'U' }}</span>
                 </el-avatar>
                 <span>{{ post.user?.nickname }}</span>
               </div>
@@ -65,12 +66,24 @@
           </div>
         </el-card>
       </div>
+
+      <div v-if="total > 0" class="pagination-container">
+        <el-pagination
+          v-model:current-page="currentPage"
+          v-model:page-size="pageSize"
+          :page-sizes="[10, 20, 50]"
+          :total="total"
+          layout="total, sizes, prev, pager, next, jumper"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+        />
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { getPosts } from '@/api'
 
@@ -79,24 +92,53 @@ const loading = ref(false)
 const posts = ref([])
 const searchKeyword = ref('')
 const category = ref('')
+const currentPage = ref(1)
+const pageSize = ref(10)
+const total = ref(0)
 
 const loadPosts = async () => {
   loading.value = true
   try {
-    const params = {}
+    const params = {
+      page: currentPage.value - 1,
+      size: pageSize.value
+    }
     if (category.value) params.category = category.value
     if (searchKeyword.value) params.keyword = searchKeyword.value
     
     const res = await getPosts(params)
-    posts.value = res.data || []
+    if (res.data) {
+      posts.value = res.data.content || []
+      total.value = res.data.totalElements || 0
+    } else {
+      posts.value = []
+      total.value = 0
+    }
   } catch (error) {
     console.error(error)
+    posts.value = []
+    total.value = 0
   } finally {
     loading.value = false
   }
 }
 
 const handleSearch = () => {
+  currentPage.value = 1
+  loadPosts()
+}
+
+const handleCategoryChange = () => {
+  currentPage.value = 1
+  loadPosts()
+}
+
+const handleSizeChange = () => {
+  currentPage.value = 1
+  loadPosts()
+}
+
+const handleCurrentChange = () => {
   loadPosts()
 }
 
@@ -113,6 +155,12 @@ const truncateContent = (content) => {
 
 const goPostDetail = (id) => {
   router.push(`/post/${id}`)
+}
+
+const goUserProfile = (userId) => {
+  if (userId) {
+    router.push(`/user/${userId}`)
+  }
 }
 
 onMounted(() => {
@@ -232,5 +280,17 @@ onMounted(() => {
   gap: 6px;
   font-size: 13px;
   color: #909399;
+  cursor: pointer;
+}
+
+.post-author:hover {
+  color: #409eff;
+}
+
+.pagination-container {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+  padding: 16px 0;
 }
 </style>

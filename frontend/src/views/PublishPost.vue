@@ -38,14 +38,28 @@
           />
         </el-form-item>
 
-        <el-form-item label="图片链接">
-          <el-input
-            v-model="form.images"
-            placeholder="请输入图片链接，多个链接用英文逗号分隔"
-            type="textarea"
-            :rows="2"
-          />
-          <div class="image-tip">可选：多个图片链接用英文逗号 , 分隔</div>
+        <el-form-item label="图片">
+          <el-upload
+            class="image-uploader"
+            :action="uploadUrl"
+            :headers="uploadHeaders"
+            :on-success="handleUploadSuccess"
+            :on-error="handleUploadError"
+            :on-remove="handleRemove"
+            :file-list="fileList"
+            list-type="picture-card"
+            :limit="9"
+            :multiple="true"
+            :auto-upload="true"
+            accept="image/*"
+          >
+            <el-icon><Plus /></el-icon>
+            <template #tip>
+              <div class="el-upload__tip">
+                支持 JPG、PNG、GIF、WEBP 格式，单张图片不超过 10MB，最多上传 9 张
+              </div>
+            </template>
+          </el-upload>
         </el-form-item>
 
         <el-form-item>
@@ -60,7 +74,7 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
+import { ref, reactive, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { createPost } from '@/api'
@@ -68,6 +82,19 @@ import { createPost } from '@/api'
 const router = useRouter()
 const formRef = ref(null)
 const submitting = ref(false)
+const fileList = ref([])
+
+const uploadUrl = computed(() => {
+  const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8081/api'
+  return `${baseUrl}/upload/post-images`
+})
+
+const uploadHeaders = computed(() => {
+  const token = localStorage.getItem('token')
+  return {
+    'Authorization': token ? `Bearer ${token}` : ''
+  }
+})
 
 const form = reactive({
   title: '',
@@ -89,6 +116,42 @@ const rules = {
     { required: true, message: '请输入内容', trigger: 'blur' },
     { min: 10, message: '内容至少10个字符', trigger: 'blur' }
   ]
+}
+
+const handleUploadSuccess = (response, file, uploadFiles) => {
+  if (response && response.success) {
+    const uploadedUrls = response.data
+    if (Array.isArray(uploadedUrls)) {
+      uploadedUrls.forEach((url, index) => {
+        const targetFile = uploadFiles[uploadFiles.length - uploadedUrls.length + index]
+        if (targetFile) {
+          targetFile.url = url
+          targetFile.response = { url }
+        }
+      })
+    }
+    updateImagesFromFileList()
+    ElMessage.success('图片上传成功')
+  } else {
+    ElMessage.error(response?.message || '上传失败')
+  }
+}
+
+const handleUploadError = (error) => {
+  console.error('Upload error:', error)
+  ElMessage.error('图片上传失败')
+}
+
+const handleRemove = (file, uploadFiles) => {
+  fileList.value = uploadFiles
+  updateImagesFromFileList()
+}
+
+const updateImagesFromFileList = () => {
+  const urls = fileList.value
+    .filter(file => file.url || (file.response && file.response.url))
+    .map(file => file.url || file.response.url)
+  form.images = urls.join(',')
 }
 
 const handleSubmit = async () => {
@@ -116,6 +179,8 @@ const handleSubmit = async () => {
 
 const resetForm = () => {
   formRef.value.resetFields()
+  fileList.value = []
+  form.images = ''
 }
 </script>
 
@@ -139,7 +204,23 @@ const resetForm = () => {
   font-size: 13px;
 }
 
-.image-tip {
+.image-uploader :deep(.el-upload-list--picture-card) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.image-uploader :deep(.el-upload-list--picture-card .el-upload-list__item) {
+  width: 100px;
+  height: 100px;
+}
+
+.image-uploader :deep(.el-upload--picture-card) {
+  width: 100px;
+  height: 100px;
+}
+
+.el-upload__tip {
   margin-top: 8px;
   font-size: 13px;
   color: #909399;

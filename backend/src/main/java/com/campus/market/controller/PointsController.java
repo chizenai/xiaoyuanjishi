@@ -1,11 +1,13 @@
 package com.campus.market.controller;
 
 import com.campus.market.dto.ApiResponse;
+import com.campus.market.dto.PageResponse;
 import com.campus.market.entity.PointsRecord;
 import com.campus.market.entity.User;
 import com.campus.market.service.AuthService;
 import com.campus.market.service.PointsService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
@@ -51,11 +53,13 @@ public class PointsController {
     }
 
     @GetMapping("/records")
-    public ApiResponse<List<PointsRecord>> getMyPointsRecords() {
+    public ApiResponse<PageResponse<PointsRecord>> getMyPointsRecords(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
         try {
             User user = getCurrentUser();
-            List<PointsRecord> records = pointsService.getUserPointsRecords(user.getId());
-            return ApiResponse.success(records);
+            Page<PointsRecord> recordsPage = pointsService.getUserPointsRecords(user.getId(), page, size);
+            return ApiResponse.success(PageResponse.fromPage(recordsPage));
         } catch (RuntimeException e) {
             return ApiResponse.error(e.getMessage());
         }
