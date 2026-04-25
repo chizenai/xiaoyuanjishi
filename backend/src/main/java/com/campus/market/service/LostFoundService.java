@@ -1,0 +1,99 @@
+package com.campus.market.service;
+
+import com.campus.market.dto.CreateLostFoundRequest;
+import com.campus.market.entity.LostFound;
+import com.campus.market.entity.User;
+import com.campus.market.repository.LostFoundRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class LostFoundService {
+
+    @Autowired
+    private LostFoundRepository lostFoundRepository;
+
+    public List<LostFound> getAllLostFound() {
+        return lostFoundRepository.findByStatusOrderByCreatedAtDesc("active");
+    }
+
+    public List<LostFound> getLostFoundByType(String type) {
+        return lostFoundRepository.findByTypeAndStatusOrderByCreatedAtDesc(type, "active");
+    }
+
+    public List<LostFound> searchLostFound(String keyword) {
+        return lostFoundRepository.searchLostFound(keyword, "active");
+    }
+
+    public Optional<LostFound> getLostFoundById(Long id) {
+        return lostFoundRepository.findById(id);
+    }
+
+    public List<LostFound> getLostFoundByUserId(Long userId) {
+        return lostFoundRepository.findByUserIdOrderByCreatedAtDesc(userId);
+    }
+
+    @Transactional
+    public LostFound createLostFound(CreateLostFoundRequest request, User user) {
+        LostFound lostFound = new LostFound();
+        lostFound.setTitle(request.getTitle());
+        lostFound.setDescription(request.getDescription());
+        lostFound.setType(request.getType());
+        lostFound.setImages(request.getImages());
+        lostFound.setContact(request.getContact());
+        lostFound.setLocation(request.getLocation());
+        lostFound.setStatus("active");
+        lostFound.setUser(user);
+
+        return lostFoundRepository.save(lostFound);
+    }
+
+    @Transactional
+    public LostFound updateLostFound(Long id, CreateLostFoundRequest request, User user) {
+        LostFound lostFound = lostFoundRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("记录不存在"));
+
+        if (!lostFound.getUser().getId().equals(user.getId())) {
+            throw new RuntimeException("无权编辑此记录");
+        }
+
+        lostFound.setTitle(request.getTitle());
+        lostFound.setDescription(request.getDescription());
+        lostFound.setType(request.getType());
+        lostFound.setImages(request.getImages());
+        lostFound.setContact(request.getContact());
+        lostFound.setLocation(request.getLocation());
+
+        return lostFoundRepository.save(lostFound);
+    }
+
+    @Transactional
+    public void deleteLostFound(Long id, User user) {
+        LostFound lostFound = lostFoundRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("记录不存在"));
+
+        if (!lostFound.getUser().getId().equals(user.getId())) {
+            throw new RuntimeException("无权删除此记录");
+        }
+
+        lostFound.setStatus("deleted");
+        lostFoundRepository.save(lostFound);
+    }
+
+    @Transactional
+    public LostFound markAsFound(Long id, User user) {
+        LostFound lostFound = lostFoundRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("记录不存在"));
+
+        if (!lostFound.getUser().getId().equals(user.getId())) {
+            throw new RuntimeException("无权操作此记录");
+        }
+
+        lostFound.setStatus("found");
+        return lostFoundRepository.save(lostFound);
+    }
+}
