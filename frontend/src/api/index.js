@@ -127,3 +127,159 @@ export function markAsFound(id) {
     method: 'put'
   })
 }
+
+export function getPointsStatus() {
+  return request({
+    url: '/points/status',
+    method: 'get'
+  })
+}
+
+export function checkIn() {
+  return request({
+    url: '/points/check-in',
+    method: 'post'
+  })
+}
+
+export function getPointsRecords() {
+  return request({
+    url: '/points/records',
+    method: 'get'
+  })
+}
+
+export function getPrizes(params) {
+  return request({
+    url: '/prizes',
+    method: 'get',
+    params
+  })
+}
+
+export function getPrizeById(id) {
+  return request({
+    url: `/prizes/${id}`,
+    method: 'get'
+  })
+}
+
+export function getMyOrders() {
+  return request({
+    url: '/exchange-orders',
+    method: 'get'
+  })
+}
+
+export function exchangePrize(data) {
+  return request({
+    url: '/exchange-orders/exchange',
+    method: 'post',
+    data
+  })
+}
+
+export function getAdminUsers(params) {
+  return request({
+    url: '/admin/users',
+    method: 'get',
+    params
+  })
+}
+
+export function updateUserRole(id, role) {
+  return request({
+    url: `/admin/users/${id}/role`,
+    method: 'put',
+    data: { role }
+  })
+}
+
+export function updateUserPoints(id, points) {
+  return request({
+    url: `/admin/users/${id}/points`,
+    method: 'put',
+    data: { points }
+  })
+}
+
+export function deleteUser(id) {
+  return request({
+    url: `/admin/users/${id}`,
+    method: 'delete'
+  })
+}
+
+export function getAdminPrizes() {
+  return request({
+    url: '/admin/prizes',
+    method: 'get'
+  })
+}
+
+export function createPrize(data) {
+  return request({
+    url: '/admin/prizes',
+    method: 'post',
+    data
+  })
+}
+
+export function updatePrize(id, data) {
+  return request({
+    url: `/admin/prizes/${id}`,
+    method: 'put',
+    data
+  })
+}
+
+export function deletePrize(id) {
+  return request({
+    url: `/admin/prizes/${id}`,
+    method: 'delete'
+  })
+}
+
+export function getAdminAnnouncements() {
+  return request({
+    url: '/admin/announcements',
+    method: 'get'
+  })
+}
+
+export function createAnnouncement(data) {
+  return request({
+    url: '/admin/announcements',
+    method: 'post',
+    data
+  })
+}
+
+export function updateAnnouncement(id, data) {
+  return request({
+    url: `/admin/announcements/${id}`,
+    method: 'put',
+    data
+  })
+}
+
+export function deleteAnnouncement(id) {
+  return request({
+    url: `/admin/announcements/${id}`,
+    method: 'delete'
+  })
+}
+
+export function getAdminLostFound() {
+  return request({
+    url: '/admin/lostfound',
+    method: 'get'
+  })
+}
+
+export function getAdminExchangeOrders() {
+  return request({
+    url: '/admin/exchange-orders',
+    method: 'get'
+  })
+}
