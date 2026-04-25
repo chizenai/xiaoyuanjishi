@@ -22,6 +22,18 @@
             <el-icon><Search /></el-icon>
             <span>失物招领</span>
           </el-menu-item>
+          <el-menu-item index="/points-shop" @click="goPointsShop">
+            <el-icon><Coin /></el-icon>
+            <span>积分商城</span>
+          </el-menu-item>
+          <el-menu-item index="/check-in" @click="goCheckIn">
+            <el-icon><Calendar /></el-icon>
+            <span>每日签到</span>
+          </el-menu-item>
+          <el-menu-item v-if="isAdmin" index="/admin" @click="goAdmin">
+            <el-icon><Setting /></el-icon>
+            <span>管理后台</span>
+          </el-menu-item>
         </el-menu>
         <div class="user-area">
           <template v-if="isLoggedIn">
@@ -73,6 +85,9 @@ const route = useRoute()
 const activeMenu = computed(() => {
   if (route.path === '/' || route.path.startsWith('/post')) return '/'
   if (route.path.startsWith('/lostfound')) return '/lostfound'
+  if (route.path === '/points-shop') return '/points-shop'
+  if (route.path === '/check-in') return '/check-in'
+  if (route.path === '/admin') return '/admin'
   return route.path
 })
 
@@ -82,8 +97,15 @@ const userInfo = computed(() => {
   return user ? JSON.parse(user) : null
 })
 
+const isAdmin = computed(() => {
+  return userInfo.value?.role === 'ADMIN'
+})
+
 const goHome = () => router.push('/')
 const goLostFound = () => router.push('/lostfound')
+const goPointsShop = () => router.push('/points-shop')
+const goCheckIn = () => router.push('/check-in')
+const goAdmin = () => router.push('/admin')
 const goLogin = () => router.push('/login')
 const goRegister = () => router.push('/register')
 const goPublishPost = () => router.push('/publish')

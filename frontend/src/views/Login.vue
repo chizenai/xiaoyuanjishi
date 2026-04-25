@@ -74,7 +74,9 @@ const handleLogin = async () => {
       username: res.data.username,
       nickname: res.data.nickname,
       email: res.data.email,
-      avatar: res.data.avatar
+      avatar: res.data.avatar,
+      role: res.data.role,
+      points: res.data.points
     }))
     ElMessage.success('登录成功')
     const redirect = route.query.redirect || '/'
