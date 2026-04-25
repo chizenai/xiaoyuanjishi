@@ -42,6 +42,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/lostfound/**").permitAll()
                         .requestMatchers("/api/announcements/**").permitAll()
                         .requestMatchers("/api/prizes/**").permitAll()
+                        .requestMatchers("/uploads/**").permitAll()
+                        .requestMatchers("/api/users/{id:\\d+}").permitAll()
+                        .requestMatchers("/api/upload/**").authenticated()
+                        .requestMatchers("/api/users/**").authenticated()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 );

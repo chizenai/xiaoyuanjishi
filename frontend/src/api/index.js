@@ -144,10 +144,11 @@ export function checkIn() {
   })
 }
 
-export function getPointsRecords() {
+export function getPointsRecords(params) {
   return request({
     url: '/points/records',
-    method: 'get'
+    method: 'get',
+    params
   })
 }
 
@@ -166,10 +167,11 @@ export function getPrizeById(id) {
   })
 }
 
-export function getMyOrders() {
+export function getMyOrders(params) {
   return request({
     url: '/exchange-orders',
-    method: 'get'
+    method: 'get',
+    params
   })
 }
 
@@ -286,10 +288,11 @@ export function getAdminExchangeOrders() {
   })
 }
 
-export function getNotifications() {
+export function getNotifications(params) {
   return request({
     url: '/notifications',
-    method: 'get'
+    method: 'get',
+    params
   })
 }
 

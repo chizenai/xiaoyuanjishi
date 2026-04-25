@@ -83,6 +83,7 @@
               <template #dropdown>
                 <el-dropdown-menu>
                   <el-dropdown-item command="profile">个人中心</el-dropdown-item>
+                  <el-dropdown-item command="changePassword">修改密码</el-dropdown-item>
                   <el-dropdown-item command="myPosts">我的帖子</el-dropdown-item>
                   <el-dropdown-item command="myLostFound">我的失物招领</el-dropdown-item>
                   <el-dropdown-item divided command="logout">退出登录</el-dropdown-item>
@@ -247,6 +248,9 @@ const handleCommand = (command) => {
   switch (command) {
     case 'profile':
       router.push('/profile')
+      break
+    case 'changePassword':
+      router.push('/profile?tab=security')
       break
     case 'myPosts':
       router.push('/my-posts')

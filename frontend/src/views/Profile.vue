@@ -245,7 +245,8 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
   getCurrentUser,
@@ -256,6 +257,8 @@ import {
   getNotifications,
   markNotificationAsRead
 } from '@/api'
+
+const route = useRoute()
 
 const activeTab = ref('profile')
 const tabTitles = {
@@ -584,8 +587,24 @@ const loadTabData = () => {
   }
 }
 
+const initFromRoute = () => {
+  const tabParam = route.query.tab
+  if (tabParam && ['profile', 'security', 'points', 'orders', 'notifications'].includes(tabParam)) {
+    activeTab.value = tabParam
+    loadTabData()
+  }
+}
+
+watch(
+  () => route.query.tab,
+  () => {
+    initFromRoute()
+  }
+)
+
 onMounted(() => {
   loadUserInfo()
+  initFromRoute()
 })
 </script>
 

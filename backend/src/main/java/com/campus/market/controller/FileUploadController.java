@@ -7,8 +7,12 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.multipart.MultipartHttpServletRequest;
 
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/upload")
@@ -17,10 +21,14 @@ public class FileUploadController {
     @Autowired
     private FileStorageService fileStorageService;
 
+    private boolean isAuthenticated() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.isAuthenticated();
+    }
+
     @PostMapping("/avatar")
     public ApiResponse<String> uploadAvatar(@RequestParam("file") MultipartFile file) {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()) {
+        if (!isAuthenticated()) {
             return ApiResponse.error("请先登录");
         }
 
@@ -33,14 +41,17 @@ public class FileUploadController {
     }
 
     @PostMapping("/post-images")
-    public ApiResponse<List<String>> uploadPostImages(@RequestParam("files") MultipartFile[] files) {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()) {
+    public ApiResponse<List<String>> uploadPostImages(HttpServletRequest request) {
+        if (!isAuthenticated()) {
             return ApiResponse.error("请先登录");
         }
 
         try {
-            List<String> fileUrls = fileStorageService.storeFiles(files, "posts");
+            List<MultipartFile> files = extractFiles(request);
+            if (files.isEmpty()) {
+                return ApiResponse.error("没有上传的文件");
+            }
+            List<String> fileUrls = fileStorageService.storeFiles(files.toArray(new MultipartFile[0]), "posts");
             return ApiResponse.success("上传成功", fileUrls);
         } catch (RuntimeException e) {
             return ApiResponse.error(e.getMessage());
@@ -48,17 +59,32 @@ public class FileUploadController {
     }
 
     @PostMapping("/lostfound-images")
-    public ApiResponse<List<String>> uploadLostFoundImages(@RequestParam("files") MultipartFile[] files) {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()) {
+    public ApiResponse<List<String>> uploadLostFoundImages(HttpServletRequest request) {
+        if (!isAuthenticated()) {
             return ApiResponse.error("请先登录");
         }
 
         try {
-            List<String> fileUrls = fileStorageService.storeFiles(files, "lostfound");
+            List<MultipartFile> files = extractFiles(request);
+            if (files.isEmpty()) {
+                return ApiResponse.error("没有上传的文件");
+            }
+            List<String> fileUrls = fileStorageService.storeFiles(files.toArray(new MultipartFile[0]), "lostfound");
             return ApiResponse.success("上传成功", fileUrls);
         } catch (RuntimeException e) {
             return ApiResponse.error(e.getMessage());
         }
+    }
+
+    private List<MultipartFile> extractFiles(HttpServletRequest request) {
+        List<MultipartFile> files = new ArrayList<>();
+        if (request instanceof MultipartHttpServletRequest) {
+            MultipartHttpServletRequest multipartRequest = (MultipartHttpServletRequest) request;
+            
+            for (Map.Entry<String, List<MultipartFile>> entry : multipartRequest.getMultiFileMap().entrySet()) {
+                files.addAll(entry.getValue());
+            }
+        }
+        return files;
     }
 }
