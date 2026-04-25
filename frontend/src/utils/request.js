@@ -4,7 +4,7 @@ import router from '@/router'
 
 const request = axios.create({
   baseURL: '/api',
-  timeout: 10000
+  timeout: 15000
 })
 
 request.interceptors.request.use(
@@ -16,6 +16,7 @@ request.interceptors.request.use(
     return config
   },
   (error) => {
+    console.error('Request error:', error)
     return Promise.reject(error)
   }
 )
@@ -31,6 +32,8 @@ request.interceptors.response.use(
     }
   },
   (error) => {
+    console.error('Response error:', error)
+    
     if (error.response) {
       switch (error.response.status) {
         case 401:
@@ -43,16 +46,20 @@ request.interceptors.response.use(
           ElMessage.error('没有权限访问')
           break
         case 404:
-          ElMessage.error('请求的资源不存在')
+          ElMessage.error('请求的资源不存在: ' + error.config?.url)
           break
         case 500:
-          ElMessage.error('服务器错误')
+          ElMessage.error('服务器内部错误')
           break
         default:
           ElMessage.error(error.response.data?.message || '请求失败')
       }
+    } else if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
+      ElMessage.error('请求超时，请检查后端服务是否启动')
+    } else if (error.message.includes('Network Error')) {
+      ElMessage.error('网络连接失败，请检查：\n1. 后端服务是否在8081端口启动\n2. 前端代理是否正常工作')
     } else {
-      ElMessage.error('网络错误，请检查网络连接')
+      ElMessage.error('请求失败: ' + (error.message || '未知错误'))
     }
     return Promise.reject(error)
   }
