@@ -108,7 +108,7 @@ const handleCommand = (command) => {
         localStorage.removeItem('token')
         localStorage.removeItem('userInfo')
         ElMessage.success('已退出登录')
-        router.push('/')
+        window.location.href = '/'
       }).catch(() => {})
       break
   }

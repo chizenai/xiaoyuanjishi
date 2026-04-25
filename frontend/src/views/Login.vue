@@ -78,7 +78,7 @@ const handleLogin = async () => {
     }))
     ElMessage.success('登录成功')
     const redirect = route.query.redirect || '/'
-    router.push(redirect)
+    window.location.href = redirect
   } catch (error) {
     console.error(error)
   } finally {
@@ -93,11 +93,12 @@ const goRegister = () => {
 
 <style scoped>
 .login-container {
-  min-height: calc(100vh - 120px);
+  min-height: 100vh;
   display: flex;
   justify-content: center;
   align-items: center;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  margin: -20px;
 }
 
 .login-card {
