@@ -22,15 +22,15 @@ public class LostFoundService {
     private PointsService pointsService;
 
     public List<LostFound> getAllLostFound() {
-        return lostFoundRepository.findByStatusOrderByCreatedAtDesc("active");
+        return lostFoundRepository.findByStatusAndVerifyStatusOrderByCreatedAtDesc("active", "APPROVED");
     }
 
     public List<LostFound> getLostFoundByType(String type) {
-        return lostFoundRepository.findByTypeAndStatusOrderByCreatedAtDesc(type, "active");
+        return lostFoundRepository.findByTypeAndStatusAndVerifyStatusOrderByCreatedAtDesc(type, "active", "APPROVED");
     }
 
     public List<LostFound> searchLostFound(String keyword) {
-        return lostFoundRepository.searchLostFound(keyword, "active");
+        return lostFoundRepository.searchLostFoundWithVerifyStatus(keyword, "active", "APPROVED");
     }
 
     public Optional<LostFound> getLostFoundById(Long id) {
@@ -106,7 +106,33 @@ public class LostFoundService {
             throw new RuntimeException("无权操作此记录");
         }
 
-        lostFound.setStatus("found");
+        if ("pending_found".equals(lostFound.getStatus())) {
+            throw new RuntimeException("已提交找到申请，等待管理员审核");
+        }
+
+        if ("found".equals(lostFound.getStatus())) {
+            throw new RuntimeException("该物品已标记为找到");
+        }
+
+        lostFound.setStatus("pending_found");
+        return lostFoundRepository.save(lostFound);
+    }
+
+    @Transactional
+    public LostFound confirmFound(Long id, boolean confirmed, User admin) {
+        LostFound lostFound = lostFoundRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("记录不存在"));
+
+        if (!"pending_found".equals(lostFound.getStatus())) {
+            throw new RuntimeException("该记录不是待确认找到状态");
+        }
+
+        if (confirmed) {
+            lostFound.setStatus("found");
+        } else {
+            lostFound.setStatus("active");
+        }
+
         return lostFoundRepository.save(lostFound);
     }
 
